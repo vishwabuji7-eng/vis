@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CineScope – discover trending, latest and top movies, watch trailers and build your own watchlist.">
+    <meta name="theme-color" content="#08080c">
+    <title>CineScope – Discover Movies</title>
+
+    <!-- Apply the saved theme before the page paints (no flash) -->
+    <script>
+        try { document.documentElement.dataset.theme = localStorage.getItem("cinescope_theme") || "dark"; } catch (e) {}
+    </script>
+
+    <!-- Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===================== INTRO ANIMATION ===================== -->
+    <div class="intro" id="intro" aria-hidden="true">
+        <div class="intro-logo">
+            <span class="logo-mark">▶</span>
+            <span class="logo-text">Cine<span>Scope</span></span>
+        </div>
+        <div class="intro-bar"><span></span></div>
+    </div>
+
+    <!-- ===================== NAVBAR ===================== -->
+    <header class="navbar" id="navbar">
+        <div class="nav-inner">
+            <a class="logo" href="#/" aria-label="CineScope home">
+                <span class="logo-mark">▶</span>
+                <span class="logo-text">Cine<span>Scope</span></span>
+            </a>
+
+            <nav class="nav-links" aria-label="Main navigation">
+                <a class="nav-link nav-home" href="#/" data-route="home">Home</a>
+                <a class="nav-link" href="#/browse/top" data-route="browse">Movies</a>
+                <a class="nav-link" href="#/favorites" data-route="favorites" title="My List">
+                    <span class="nav-heart">♥</span>
+                    <span class="nav-label">My List</span>
+                    <span class="badge" id="favCount">0</span>
+                </a>
+                <button type="button" class="icon-btn" data-action="surprise" title="Surprise me – random movie" aria-label="Surprise me">🎲</button>
+                <div class="theme-wrap">
+                    <button type="button" class="icon-btn" id="themeBtn" data-action="toggle-theme-menu" title="Change theme" aria-label="Change theme" aria-expanded="false">🎨</button>
+                    <div class="theme-menu" id="themeMenu" role="menu">
+                        <p>Theme</p>
+                        <button type="button" data-action="set-theme" data-theme="dark" role="menuitem"><i class="swatch dark"></i>Dark</button>
+                        <button type="button" data-action="set-theme" data-theme="light" role="menuitem"><i class="swatch light"></i>Light</button>
+                        <button type="button" data-action="set-theme" data-theme="midnight" role="menuitem"><i class="swatch midnight"></i>Midnight</button>
+                    </div>
+                </div>
+            </nav>
+
+            <form class="search-form" id="searchForm" role="search" autocomplete="off">
+                <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.4-5.4-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/>
+                </svg>
+                <input type="search" id="searchInput" placeholder="Search movies…" aria-label="Search movies"
+                       aria-autocomplete="list" aria-controls="suggestBox">
+                <button type="button" class="mic-btn hidden" id="micBtn" title="Search by voice" aria-label="Search by voice">🎤</button>
+                <button type="submit" class="btn btn-primary">Search</button>
+                <div class="suggest hidden" id="suggestBox" role="listbox"></div>
+            </form>
+        </div>
+    </header>
+
+    <main id="app">
+
+        <!-- ===================== HOME VIEW ===================== -->
+        <section id="homeView" class="view">
+
+            <!-- Hero carousel -->
+            <section class="hero" id="hero" aria-label="Trending movies">
+                <div class="hero-slides" id="heroSlides">
+                    <div class="hero-slide active">
+                        <div class="hero-inner">
+                            <div class="hero-skeleton">
+                                <div class="sk sk-hero-poster"></div>
+                                <div class="hero-sk-text">
+                                    <div class="sk sk-line w60 tall"></div>
+                                    <div class="sk sk-line w40"></div>
+                                    <div class="sk sk-line w90"></div>
+                                    <div class="sk sk-line w80"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="hero-arrow prev" data-action="hero-prev" aria-label="Previous movie">‹</button>
+                <button type="button" class="hero-arrow next" data-action="hero-next" aria-label="Next movie">›</button>
+                <div class="hero-dots" id="heroDots"></div>
+                <div class="hero-progress"><span id="heroProgress"></span></div>
+            </section>
+
+            <!-- Category chips -->
+            <div class="container">
+                <div class="chips" id="homeChips" aria-label="Movie categories"></div>
+            </div>
+
+            <!-- Top 10 (Netflix style) -->
+            <section class="row top10-row reveal" id="top10Row">
+                <div class="row-head container">
+                    <h2><span class="top10-label">TOP 10</span> Movies Today</h2>
+                    <a class="see-all" href="#/browse/top">See all ›</a>
+                </div>
+                <div class="row-body">
+                    <button type="button" class="row-arrow left" data-action="row-left" aria-label="Scroll left">‹</button>
+                    <div class="row-track top10-track" id="top10Track"></div>
+                    <button type="button" class="row-arrow right" data-action="row-right" aria-label="Scroll right">›</button>
+                </div>
+            </section>
+
+            <!-- Personal rows (filled by JavaScript when there is history) -->
+            <section class="row reveal hidden" id="recentRow">
+                <div class="row-head container">
+                    <h2>👀 Recently Viewed</h2>
+                    <button type="button" class="see-all link-btn" data-action="clear-recent">Clear history</button>
+                </div>
+                <div class="row-body">
+                    <button type="button" class="row-arrow left" data-action="row-left" aria-label="Scroll left">‹</button>
+                    <div class="row-track" id="recentTrack"></div>
+                    <button type="button" class="row-arrow right" data-action="row-right" aria-label="Scroll right">›</button>
+                </div>
+            </section>
+
+            <section class="row reveal hidden" id="pickedRow">
+                <div class="row-head container">
+                    <h2 id="pickedTitle">✨ Picked for you</h2>
+                    <a class="see-all" id="pickedLink" href="#/browse/top">See all ›</a>
+                </div>
+                <div class="row-body">
+                    <button type="button" class="row-arrow left" data-action="row-left" aria-label="Scroll left">‹</button>
+                    <div class="row-track" id="pickedTrack"></div>
+                    <button type="button" class="row-arrow right" data-action="row-right" aria-label="Scroll right">›</button>
+                </div>
+            </section>
+
+            <!-- Category rows (filled by JavaScript) -->
+            <div class="rows" id="rows"></div>
+        </section>
+
+        <!-- ===================== LIST VIEW (browse / search / favorites) ===================== -->
+        <section id="listView" class="view hidden">
+            <div class="container">
+                <div class="chips" id="listChips" aria-label="Movie categories"></div>
+
+                <div class="list-head">
+                    <div>
+                        <h1 id="listTitle">Movies</h1>
+                        <p class="list-sub" id="listSub"></p>
+                    </div>
+                    <div class="list-tools">
+                        <select id="sortSelect" aria-label="Sort movies">
+                            <option value="default">Top ranked</option>
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="title">Title A–Z</option>
+                        </select>
+                        <button type="button" class="btn btn-ghost danger hidden" id="clearFavBtn">Clear list</button>
+                    </div>
+                </div>
+
+                <div class="grid" id="grid" aria-live="polite"></div>
+
+                <nav class="pagination hidden" id="pagination" aria-label="Pagination">
+                    <button type="button" class="btn btn-ghost" id="prevBtn">← Prev</button>
+                    <div class="page-numbers" id="pageNumbers"></div>
+                    <button type="button" class="btn btn-ghost" id="nextBtn">Next →</button>
+                </nav>
+                <p class="page-info" id="pageInfo"></p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================== FOOTER ===================== -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <a class="logo small" href="#/"><span class="logo-mark">▶</span><span class="logo-text">Cine<span>Scope</span></span></a>
+            <nav class="footer-links">
+                <a href="#/">Home</a>
+                <a href="#/browse/top">Trending</a>
+                <a href="#/browse/latest">Latest</a>
+                <a href="#/favorites">My List</a>
+                <button type="button" class="link-btn" data-action="surprise">Surprise me</button>
+            </nav>
+            <p>Movie charts, posters &amp; trailers from the Apple iTunes Store. Updated daily.</p>
+        </div>
+    </footer>
+
+    <!-- ===================== MOVIE DETAILS MODAL ===================== -->
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Movie details">
+        <div class="modal-box">
+            <button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- Toast + back to top -->
+    <div class="toast" id="toast" role="status"></div>
+    <button type="button" class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+    <script src="script.js"></script>
+</body>
+</html>
